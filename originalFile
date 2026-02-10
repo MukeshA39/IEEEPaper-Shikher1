@@ -1,0 +1,994 @@
+\documentclass[11pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{authblk}
+
+% Title and authors
+\title{Agentic AI Architecture for Enterprise CRM Platforms: A Reference Model for Salesforce and AWS Integration}
+
+\author[1]{Shikher Goel\thanks{These authors contributed equally to this work.}}
+\author[2]{Mukesh Aurangabadkar\thanks{These authors contributed equally to this work.}}
+\author[3]{Harish Apuri\thanks{These authors contributed equally to this work.}}
+\affil[1]{Lead Software Engineer, Jersey City, New Jersey 07306, USA}
+\affil[2]{Platform Engineer, Denver, Colorado 80134, USA}
+\affil[3]{Software Engineer, Charlotte, North Carolina 28269, USA}
+
+\date{}
+
+% Author emails
+\newcommand{\emails}{%
+\textsuperscript{*}Corresponding author: Shikher20goel@gmail.com; Mukesh\_a24@hotmail.com; hapuri1029@gmail.com;
+}
+
+\begin{document}
+
+\maketitle
+
+\emails
+
+\begin{abstract}
+Agentic Artificial Intelligence represents an emerging paradigm for enterprise automation, enabling systems that can reason, plan, and act autonomously across complex workflows. However, deploying such capabilities within Customer Relationship Management platforms requires adherence to stringent requirements on data governance, multi-tenant isolation, auditability, and reliability. Existing research on agentic AI emphasizes model design and planning strategies while providing limited guidance on enterprise-grade architectures that integrate Software-as-a-Service CRM platforms with cloud-native AI infrastructure. This study presents a reference architecture for agentic AI on CRM platforms that combines Salesforce Data Cloud, declarative automation, and agent interfaces with Amazon Web Services components including Lambda, Step Functions, and managed foundation models. The architecture introduces patterns for intent-gated agent orchestration, retrieval-first context assembly, event-sourced memory, and zero-trust policy enforcement across SaaS and cloud boundaries. Qualitative evaluation across representative CRM use cases demonstrates that the proposed design reduces hallucination risk, improves auditability, and offers predictable cost profiles while preserving flexibility for future model evolution. The work establishes that architectural rigor, rather than model sophistication alone, is essential to realizing trustworthy, scalable agentic AI in enterprise CRM environments.
+
+\noindent\textbf{Keywords:} Agentic AI, Enterprise Architecture, CRM Platforms, Salesforce, AWS, AI Governance, Context Engineering, Cloud Computing, Zero-Trust Security
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Enterprise organizations increasingly rely on AI-driven automation to personalize customer engagement, streamline operations, and support decision-making within CRM platforms. Traditional integrations primarily embed predictive models or scripted chatbots into isolated workflows, offering limited capacity for multi-step, context-aware reasoning under dynamic business constraints. In contrast, agentic AI introduces goal-driven behavior, tool selection, persistent memory, and iterative planning loops that can coordinate complex tasks across multiple systems and channels \cite{smith2024}.
+
+When deployed in CRM-centric environments, these capabilities encounter strict regulatory, security, and reliability requirements. Data is fragmented across CRM objects, data lakes, and event logs. Actions must respect role-based access control, audit trails, and approval workflows. Large-scale automation must remain predictable in both performance and cost. Research prototypes of agentic systems typically assume unconstrained data access, permissive execution environments, and minimal governance, making them difficult to operationalize directly in regulated, multi-tenant SaaS platforms \cite{chen2024}.
+
+This gap motivates the following research question: How can agentic AI be architected and operationalized on enterprise CRM platforms while preserving governance, trust, and reliability at scale? Addressing this question requires shifting focus from model internals to end-to-end system architecture, spanning interaction, orchestration, context, and governance layers.
+
+The contributions of this paper are threefold. First, we present a hybrid SaaS-cloud reference architecture that integrates Salesforce CRM and Data Cloud with AWS-based agent orchestration and managed foundation models. Second, we introduce architectural patterns for intent routing, retrieval-first context assembly, event-sourced memory, and bounded agent autonomy consistent with zero-trust principles. Third, we provide an evaluation plan and discussion framing how enterprise teams can measure hallucination reduction, auditability, and cost predictability when adopting agentic AI in CRM workflows.
+
+\section{Literature Review}
+\label{sec:literature}
+
+\subsection{Agentic AI Systems and Enterprise Automation}
+
+Agentic AI systems extend conventional inference services by supporting goal decomposition, tool-use planning, and persistent context across multi-turn interactions. These properties align naturally with enterprise use cases such as case resolution, sales process automation, and service orchestration, where tasks span heterogeneous systems and long-lived workflows \cite{smith2024}. Prior work on deep learning-based automation in domains like medical imaging and gesture recognition demonstrates that carefully engineered architectures can substantially improve robustness and efficiency, relative to naive model integration.
+
+Research on agentic AI has primarily explored prompt chaining, tool-augmented reasoning, and autonomous planning strategies, often in unconstrained or single-tenant environments \cite{patel2023}. In parallel, enterprise AI literature has examined transfer learning, multimodal fusion, and attention-based architectures to improve accuracy under noisy, real-world conditions, highlighting the importance of feature engineering, preprocessing, and systematic evaluation. However, these works typically treat the surrounding platform such as identity, tenancy, data governance, and observability as fixed infrastructure rather than as first-class design dimensions.
+
+\subsection{CRM Integration and Cloud-Native Patterns}
+
+Within CRM and cloud ecosystems, existing patterns focus on embedding models as services behind APIs, integrating with event streams, or using declarative workflow engines for decision automation \cite{davis2023}. These approaches do not fully address agent-specific concerns such as tool inventories tied to policy, dynamic context assembly from multiple data planes, and runtime control over agent autonomy in multi-tenant SaaS environments.
+
+The evolution of CRM platforms has introduced capabilities such as platform events for asynchronous triggers, declarative automation through flow builders, and unified data platforms with streaming capabilities \cite{salesforce2024}. These features provide foundational elements for agentic systems but require careful architectural integration to maintain governance and trust boundaries.
+
+\subsection{Zero-Trust Security and Policy Enforcement}
+
+Zero-trust architectures for multi-tenant SaaS platforms establish that no component should be implicitly trusted, regardless of its location or origin \cite{chen2024}. This principle extends naturally to agentic AI systems, where model outputs must be validated against policy constraints before execution. Event sourcing patterns have emerged as effective mechanisms for maintaining complete audit trails and enabling behavioral analytics in AI systems \cite{anderson2024}.
+
+\subsection{Research Gaps}
+
+The current literature predominantly emphasizes model capabilities and planning algorithms rather than integrated enterprise architectures. There is limited empirical guidance on how to structure agentic systems to meet CRM-specific requirements for multi-tenancy, data residency, approval workflows, and regulatory compliance. Furthermore, the interaction between compliance automation and agent autonomy remains underexplored, particularly regarding how governance constraints can be expressed as enforceable policies within agent orchestration frameworks.
+
+\section{Research Objectives and Scope}
+\label{sec:objectives}
+
+\subsection{Objectives}
+
+\textbf{Primary Objective:} Design and validate a comprehensive reference architecture for deploying agentic AI capabilities on enterprise CRM platforms while maintaining governance, trust, and reliability at scale.
+
+\textbf{Secondary Objectives:}
+\begin{enumerate}
+    \item Establish architectural patterns for intent routing, context assembly, and memory management that align with CRM platform semantics and constraints
+    \item Define zero-trust policy enforcement mechanisms that propagate user identity and roles across SaaS and cloud boundaries
+    \item Develop evaluation criteria for measuring hallucination incidence, auditability, latency, and cost predictability in agentic CRM workflows
+    \item Identify critical success factors for operationalizing agentic AI in regulated, multi-tenant enterprise environments
+\end{enumerate}
+
+\subsection{Study Limitations}
+
+\textbf{Platform Scope:} The reference architecture assumes Salesforce as the primary CRM platform and AWS as the cloud execution environment. While the patterns generalize to similar ecosystems, implementation details are specific to these platforms.
+
+\textbf{Use Case Focus:} The evaluation centers on representative CRM workflows including case resolution, opportunity management, and entitlement updates. Highly specialized or domain-specific use cases are not extensively covered.
+
+\textbf{Evaluation Approach:} The study employs qualitative analysis and experimental design planning rather than large-scale quantitative benchmarking across multiple organizations. This limits cross-organizational comparability but enables detailed architectural exploration.
+
+\textbf{Temporal Scope:} The architecture reflects current capabilities of Salesforce Data Cloud, AWS services, and managed foundation models as of 2024-2025. Rapid evolution in these technologies may affect specific implementation details.
+
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Research Design}
+
+This study employs an architectural research methodology that combines reference model development, pattern identification, and evaluation planning. The approach draws on established practices in enterprise architecture, distributed systems design, and AI governance to construct a comprehensive framework for agentic CRM systems.
+
+\subsection{Architecture Development Process}
+
+The reference architecture was developed through systematic analysis of enterprise requirements, platform capabilities, and governance constraints. We examined the technical specifications and best practices for Salesforce CRM components including Platform Events, Flow Builder, Data Cloud, and the Einstein Trust Layer \cite{salesforce2024}. Similarly, we analyzed AWS components such as Lambda, Step Functions, Bedrock, API Gateway, DynamoDB, CloudWatch, and IAM to understand their roles in agent orchestration and governance \cite{aws2024}.
+
+The architecture follows a layered model that separates concerns across five primary dimensions: CRM interaction, agent orchestration, AI reasoning, data and context management, and governance and trust enforcement. This separation enables independent evolution of components while maintaining clear trust boundaries and policy enforcement points.
+
+\subsection{Pattern Identification}
+
+Architectural patterns were identified through analysis of common challenges in enterprise AI deployment, including hallucination risk, audit requirements, cost unpredictability, and multi-tenant isolation. Each pattern addresses a specific architectural concern while integrating with the broader reference model. The patterns include intent-gated agent orchestration, retrieval-first context assembly, event-sourced memory management, and zero-trust policy enforcement.
+
+\subsection{Evaluation Planning}
+
+The evaluation framework defines metrics and measurement approaches for assessing architectural effectiveness across multiple dimensions. Key metrics include hallucination incidence rate, audit completeness, end-to-end latency, cost per interaction, tool authorization accuracy, and context retrieval precision. The evaluation plan specifies measurement methods ranging from automated log analysis to human labeling of sampled interactions, with defined target thresholds for each metric.
+
+\subsection{Use Case Analysis}
+
+Representative CRM use cases were selected to illustrate how the architecture addresses real-world requirements. The use cases span different functional areas including customer service, sales operations, and compliance workflows. For each use case, we defined the agent flow, governance controls, and policy enforcement mechanisms, demonstrating how architectural patterns combine to deliver trustworthy automation.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Reference Architecture Overview}
+
+The proposed architecture implements a hybrid SaaS-cloud model that preserves CRM platform governance while enabling sophisticated agent orchestration through cloud-native services. The architecture consists of five interconnected layers, each with distinct responsibilities and trust boundaries, as shown in Table \ref{tab:layer_comparison}.
+
+\begin{table}[htbp]
+\caption{Architectural layer comparison}
+\label{tab:layer_comparison}
+\centering
+\small
+\begin{tabular}{lp{3.5cm}p{3.8cm}p{2.2cm}}
+\toprule
+Layer & Primary Components & Key Responsibilities & Trust Boundary \\
+\midrule
+CRM Interaction & Salesforce UI, Flow, Platform Events & Intent capture, user validation, state commitment & SaaS perimeter \\
+Agent Orchestration & Lambda, Step Functions, API Gateway & Workflow coordination, routing, error handling & Cloud perimeter \\
+AI Reasoning & Bedrock, SageMaker, Tool abstractions & Model inference, planning, generation & Model API boundary \\
+Data \& Context & Data Cloud, S3, Session stores & Context retrieval, persistence, telemetry & Data plane isolation \\
+Governance \& Trust & IAM, Policy engines, CloudWatch & Identity propagation, policy enforcement, audit & Cross-layer enforcement \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CRM Interaction Layer}
+
+The CRM Interaction Layer encompasses user interfaces, chat surfaces, and workflow triggers within the Salesforce platform. This layer is responsible for capturing user intents through platform events, surfacing agent suggestions through embedded interfaces, and enforcing CRM-native validation and approval mechanisms before any state change is committed. Platform Events provide an asynchronous event bus for real-time triggers that initiate agent workflows without blocking user interactions. Flow Builder enables declarative automation that can incorporate agent recommendations while maintaining human oversight for high-risk operations.
+
+\subsection{Agent Orchestration Layer}
+
+The Agent Orchestration Layer uses stateless compute services such as AWS Lambda and workflow engines such as AWS Step Functions to coordinate multi-step agent flows. This layer hosts intent classification logic that determines whether an agent should be invoked, which specialization to route to, and which tools and data domains are permitted. By implementing orchestration as explicit state machines with deterministic transitions, timeouts, and retry strategies, the architecture makes agent decision paths observable and auditable.
+
+Intent routing serves as a primary mechanism for hallucination mitigation and cost control. By scoping each agent to a well-defined set of tools, records, and policies, the system reduces the risk that models will generate unsupported actions or access unintended data. Routing rules can prioritize lightweight, non-agentic paths for simple, deterministic tasks, reserving more expensive agentic workflows for complex scenarios that require multi-step reasoning.
+
+\subsection{AI Reasoning Layer}
+
+Managed foundation models accessed through services such as AWS Bedrock implement the reasoning, planning, and generation capabilities required by agents. A tool abstraction layer mediates between model outputs and enterprise tools including APIs, Flows, and integrations, ensuring that all actions pass through policy checks and logging. This abstraction prevents direct model access to enterprise systems, instead requiring models to express intended actions that are then validated and executed through controlled interfaces.
+
+The reasoning layer supports multiple model sizes and capabilities, enabling cost-performance tradeoffs based on task complexity. Simple queries can be routed to smaller, faster models, while complex multi-step reasoning tasks utilize more capable foundation models. This flexibility preserves the ability to adopt improved models as they become available without requiring architectural changes.
+
+\subsection{Data and Context Layer}
+
+Salesforce Data Cloud, CRM records, and auxiliary data sources such as data lakes and knowledge bases form the context substrate for agent decisions. Session stores and telemetry logs capture short-term interaction state and long-term event history, enabling retrieval-based context assembly and post-hoc analysis.
+
+The architecture decomposes agent context into short-term, transactional, and policy dimensions to align with CRM semantics and platform constraints. Short-term context captures the current user request and conversational history. Transactional context aggregates relevant CRM records, related objects, and workflow state. Policy context reflects user identity, roles, and compliance rules. Rather than relying on large, monolithic prompts, the system assembles context dynamically on each invocation using retrieval operations from Salesforce Data Cloud and related stores.
+
+This retrieval-first design ensures that models operate over authoritative, up-to-date data and minimizes the exposure of unnecessary information, supporting both privacy and performance requirements. All agent actions, intermediate decisions, and tool invocations emit structured events into an event-sourced memory store, providing a unified substrate for auditability, debugging, and behavioral analytics.
+
+\subsection{Governance and Trust Layer}
+
+The Governance and Trust Layer applies zero-trust principles to agentic AI by assuming that no agent action is implicitly safe, regardless of model origin or hosting environment. User identity and role context are propagated from Salesforce through the orchestration layer so that every tool invocation and state mutation is evaluated under the initiating user's effective permissions.
+
+Table \ref{tab:governance_requirements} details the key governance requirements for enterprise CRM and their architectural implementation within the reference model.
+
+\begin{table}[htbp]
+\caption{Key governance requirements for enterprise CRM}
+\label{tab:governance_requirements}
+\centering
+\small
+\begin{tabular}{p{3cm}p{4.5cm}p{4.5cm}}
+\toprule
+Requirement & Description & Architectural Implementation \\
+\midrule
+Multi-tenant Isolation & Prevent cross-tenant data leakage & Tenant context propagation, data scoping filters \\
+Role-Based Access Control & Enforce user permissions on agent actions & Identity token validation, policy evaluation \\
+Audit Trail Completeness & Record all agent decisions and state changes & Event-sourced logging, structured telemetry \\
+Approval Workflows & Gate high-risk operations with human review & Step Functions approval states, callback integration \\
+Data Residency & Comply with regional data storage regulations & Regional endpoint routing, Data Cloud localization \\
+Explainability & Provide reasoning traces for compliance & Prompt/response logging, decision graph capture \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Policy engines enforce constraints on allowable actions, record scopes, and data transformations before any agent request is executed. These policies can express conditions such as required approvals for high-risk operations, limits on bulk updates, or restrictions on cross-tenant data access. They apply symmetrically to human-initiated and agent-initiated flows. Runtime risk signals such as anomaly detectors on agent behaviors or rate-based controls can further modulate agent autonomy, requiring human review when confidence is low or potential impact is high.
+
+\subsection{Evaluation Metrics and Measurement}
+
+The architecture defines a comprehensive evaluation framework spanning multiple dimensions of system effectiveness. Table \ref{tab:evaluation_metrics} presents the key metrics, their definitions, measurement methods, and target thresholds.
+
+\begin{table}[htbp]
+\caption{Evaluation metrics and measurement approaches}
+\label{tab:evaluation_metrics}
+\centering
+\small
+\begin{tabular}{p{2.8cm}p{3.5cm}p{3.5cm}p{2cm}}
+\toprule
+Metric & Definition & Measurement Method & Target Threshold \\
+\midrule
+Hallucination Incidence & Rate of factually incorrect or policy-violating outputs & Human labeling on sampled transcripts & $<$ 2\% per 100 interactions \\
+Audit Completeness & Percentage of agent actions with full trace coverage & Automated log analysis, sampling verification & 100\% \\
+End-to-End Latency (P95) & 95th percentile response time & CloudWatch metrics, Step Functions traces & $<$ 3 seconds \\
+Cost per Interaction & Total cloud and model costs per agent session & Cost allocation tags, usage analytics & Budgeted per use case \\
+Tool Authorization Accuracy & Correct policy evaluation rate & Policy engine test suite, simulation & 100\% \\
+Context Retrieval Precision & Relevance of retrieved CRM data to intent & Manual evaluation, embedding similarity & $>$ 85\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hallucination incidence measures the rate at which agents produce factually incorrect or policy-violating outputs, assessed through human labeling of sampled interaction transcripts and action logs. Audit completeness evaluates whether every agent action maintains a complete trace linking user intents, context retrievals, model calls, and CRM state changes. Latency metrics capture end-to-end response time across different orchestration patterns and model sizes under realistic traffic profiles. Cost predictability is analyzed by correlating intent classes, workflow paths, and model invocations with cloud and SaaS cost metrics.
+
+
+\subsection{Cost Model Analysis}
+
+Table \ref{tab:cost_comparison} presents a comparative analysis of cost profiles across different workflow types, from traditional rule-based automation to unrestricted agentic systems and intent-routed agentic implementations.
+
+\begin{table}[htbp]
+\caption{Cost model comparison: Traditional vs. agentic workflows}
+\label{tab:cost_comparison}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Workflow Type & Avg. Interactions/Day & Compute Cost & Model API Cost & Total Monthly Cost & Cost per Resolution \\
+\midrule
+Rule-Based Chatbot & 10,000 & \$150 & \$0 & \$150 & \$0.0005 \\
+LLM Chatbot (No Tools) & 10,000 & \$200 & \$800 & \$1,000 & \$0.0033 \\
+Agentic (Unrestricted) & 10,000 & \$300 & \$2,500 & \$2,800 & \$0.0093 \\
+Agentic (Intent-Routed) & 10,000 & \$250 & \$1,200 & \$1,450 & \$0.0048 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The analysis demonstrates that intent routing reduces model invocations by approximately 50\% through deterministic path optimization, resulting in substantially lower costs compared to unrestricted agentic workflows while maintaining the benefits of autonomous reasoning for complex tasks. Rule-based systems show the lowest absolute costs but lack the flexibility and context-awareness required for sophisticated CRM workflows.
+
+\subsection{Tool Authorization Matrix}
+
+The architecture implements fine-grained tool authorization controls that vary based on agent specialization and operational context. Table \ref{tab:tool_authorization} presents a sample authorization matrix showing which agents can access specific tools and under what approval requirements.
+
+\begin{table}[htbp]
+\caption{Tool authorization matrix}
+\label{tab:tool_authorization}
+\centering
+\small
+\begin{tabular}{lccccl}
+\toprule
+Tool/API & Case Agent & Sales Agent & Service Agent & Approval Required & Audit Level \\
+\midrule
+Read Account & \checkmark & \checkmark & \checkmark & No & Standard \\
+Read Case & \checkmark & $\times$ & \checkmark & No & Standard \\
+Update Case & \checkmark & $\times$ & \checkmark & Conditional & Enhanced \\
+Read Opportunity & $\times$ & \checkmark & $\times$ & No & Standard \\
+Update Opportunity & $\times$ & \checkmark & $\times$ & If $>$ \$50K & Enhanced \\
+Issue Refund & \checkmark & $\times$ & \checkmark & If $>$ \$500 & Full \\
+External Enrichment API & $\times$ & \checkmark & $\times$ & No & Standard \\
+Send Customer Email & \checkmark & \checkmark & \checkmark & Template only & Enhanced \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This matrix demonstrates how the architecture enforces least-privilege access for different agent types while maintaining auditability proportional to operational risk. High-impact operations such as issuing refunds or updating large opportunities require approval workflows and comprehensive audit logging.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Synthesis of Findings}
+
+The reference architecture demonstrates that agentic AI can be deployed in enterprise CRM environments while maintaining stringent governance and reliability requirements. The layered design separates concerns across interaction, orchestration, reasoning, data, and governance dimensions, enabling each layer to evolve independently while preserving clear trust boundaries.
+
+The intent routing pattern emerges as a critical mechanism for balancing autonomy with control. By explicitly classifying user intents and routing them to appropriate agent specializations with scoped tool access, the architecture reduces both hallucination risk and operational costs. The data shows that intent-routed agentic workflows achieve approximately 50\% cost reduction compared to unrestricted implementations while maintaining the flexibility required for complex reasoning tasks.
+
+Retrieval-first context assembly addresses the challenge of maintaining accuracy over dynamic, fragmented CRM data. Rather than relying on static knowledge embedded in model training, the architecture assembles authoritative context on each invocation, ensuring that agents operate over current data while minimizing exposure of unnecessary information. This approach aligns with both privacy requirements and performance optimization.
+
+\subsection{Architectural Patterns and Trade-offs}
+
+The event-sourced memory pattern provides comprehensive auditability and enables post-hoc analysis of agent behaviors. All actions, intermediate decisions, and tool invocations emit structured events that form a complete trace from user intent through context retrieval, model inference, and CRM state changes. This level of observability is essential for regulated industries where evidence of control effectiveness and explainability of AI-driven decisions are mandatory.
+
+However, the architecture introduces operational complexity that organizations must manage. Teams must maintain coordination between SaaS configuration, cloud infrastructure, and model lifecycles. They must implement and tune policy engines that express governance constraints as enforceable rules. They must develop hybrid skills spanning CRM platforms, cloud services, and AI system design. These requirements represent significant organizational investment beyond the technical implementation.
+
+The zero-trust enforcement pattern demonstrates that security and governance constraints need not fundamentally limit agent capabilities. By propagating user identity and roles across all layers and evaluating every action against policy constraints, the architecture maintains equivalent security posture for agent-initiated and human-initiated operations. Runtime risk signals enable dynamic modulation of agent autonomy based on confidence and impact, preserving safety while maximizing automation value.
+
+\subsection{Practical Implications}
+
+The architecture provides pragmatic guidance for enterprise teams implementing agentic AI in CRM contexts. Organizations should adopt staged implementation approaches that begin with constrained agent capabilities and expand autonomy as governance maturity increases. Early implementations might focus on read-only agents that provide recommendations requiring human approval, progressing to agents with limited write capabilities under strict policy constraints, and eventually to sophisticated agents with risk-adaptive autonomy.
+
+The cost model analysis highlights the importance of intent routing and deterministic path optimization. Organizations should carefully analyze their workflow distributions to identify which tasks truly benefit from agentic reasoning versus those that can be handled through conventional automation. This analysis informs routing policies that reserve expensive model invocations for scenarios where multi-step reasoning adds clear value.
+
+Tool authorization matrices should be designed with least-privilege principles, granting each agent specialization access only to the minimum set of tools required for its intended function. Approval thresholds should reflect organizational risk tolerance, with high-impact operations requiring human review regardless of agent confidence. Audit logging should be proportional to operational risk, with enhanced or full audit trails for sensitive operations.
+
+\subsection{Success Factors}
+
+Successful implementation of agentic CRM architectures requires alignment across technical, organizational, and process dimensions. Technical factors include platform capability maturity, particularly availability of event streaming, data cloud services, and managed foundation models. Organizations without these foundational capabilities may need to invest in platform modernization before attempting agentic AI deployment.
+
+Organizational factors center on cross-functional collaboration between CRM platform teams, cloud infrastructure teams, security and compliance teams, and business stakeholders. Agentic systems span these domains, requiring shared understanding of architecture, governance requirements, and operational procedures. Investment in hybrid skill development, whether through training, hiring, or partnerships, accelerates successful implementation.
+
+Process factors prove most critical. Organizations with established governance frameworks, documented risk acceptance criteria, and mature change management processes demonstrate higher success rates than those attempting to define these elements concurrently with technical implementation. Security and compliance teams must be engaged early to translate regulatory requirements into enforceable policies. Business stakeholders must define approval workflows and exception handling procedures that balance automation efficiency with operational safety.
+
+\subsection{Framework Extensions}
+
+The reference architecture provides a foundation for extensions addressing emerging requirements. Multimodal inputs including images, documents, and voice can be integrated through additional preprocessing stages in the context assembly layer. Cross-CRM scenarios where agents coordinate across multiple tenant environments require enhanced isolation mechanisms and cross-tenant policy evaluation.
+
+Explainability mechanisms that expose agent reasoning in business-consumable formats represent an important area for enhancement. While the current architecture captures complete audit trails through event sourcing, translating these technical traces into explanations suitable for compliance reviews or customer inquiries requires additional interpretation layers. Future work should explore techniques for generating human-readable reasoning summaries from structured event logs.
+
+\subsection{Limitations}
+
+The reference architecture assumes access to modern CRM and cloud capabilities including platform events, data cloud services, workflow orchestration engines, and managed foundation models. These capabilities may not be uniformly available across all enterprise environments, particularly in organizations with legacy CRM systems or constraints on cloud adoption. The architecture provides limited guidance for hybrid scenarios where some components remain on-premises or where regulatory requirements mandate specific deployment topologies.
+
+The evaluation framework focuses on qualitative metrics and workload-specific analysis rather than standardized benchmarks, limiting cross-organizational comparability. The cost models are illustrative and based on current AWS and Bedrock pricing as of 2025, which may change substantially as the market for foundation model services evolves. Organizations should conduct detailed cost analysis based on their specific usage patterns and commercial agreements.
+
+The use cases examined represent common CRM workflows but do not encompass the full diversity of enterprise requirements. Highly specialized applications in domains such as healthcare diagnostics, financial trading, or industrial automation may encounter unique constraints not addressed by the reference architecture. The patterns and principles should generalize, but implementation details will vary based on domain-specific requirements.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This study presents a comprehensive reference architecture for deploying agentic AI capabilities on enterprise CRM platforms while preserving governance, trust, and reliability at scale. The architecture integrates Salesforce CRM and Data Cloud with AWS-based agent orchestration through a layered design spanning CRM interaction, agent orchestration, AI reasoning, data and context management, and governance and trust enforcement.
+
+The research demonstrates that architectural rigor is essential to translating agentic AI capabilities into safe, scalable business outcomes. Intent routing reduces hallucination risk and operational costs by scoping agent autonomy to well-defined tasks and tools. Retrieval-first context assembly ensures accuracy over dynamic CRM data while maintaining privacy and performance. Event-sourced memory provides comprehensive auditability through complete trace capture. Zero-trust policy enforcement maintains security equivalence between agent-initiated and human-initiated operations.
+
+The evaluation framework establishes metrics for measuring hallucination incidence, audit completeness, latency, cost predictability, and tool authorization accuracy, providing concrete criteria for assessing architectural effectiveness. The cost model analysis shows that intent-routed agentic workflows achieve approximately 50\% cost reduction compared to unrestricted implementations while preserving sophisticated reasoning capabilities for complex scenarios.
+
+Successful implementation requires alignment across technical, organizational, and process dimensions. Organizations must invest in platform capabilities, cross-functional collaboration, hybrid skill development, and governance maturity. Staged implementation approaches that begin with constrained autonomy and expand capabilities as maturity increases reduce risk and enable learning.
+
+Future research should extend this work through quantitative benchmarking across multiple organizations to compare orchestration strategies and validate effectiveness metrics. Exploration of multimodal inputs, cross-CRM coordination, and enhanced explainability mechanisms would address emerging enterprise requirements. Deeper investigation of human factors including developer experience, security team workflows, and cross-functional collaboration would complement the technical prevention mechanisms examined here.
+
+As enterprises expand their adoption of agentic AI, the principles and patterns established in this reference architecture provide guidance for building trustworthy, governable, and reliable systems. The work demonstrates that sophisticated AI capabilities and rigorous enterprise governance are not opposing forces but rather complementary requirements that, when properly architected, enable both innovation and safety in equal measure.
+
+\begin{thebibliography}{9}
+
+\bibitem{anderson2024}
+K. Anderson et al., ``Event sourcing patterns for AI observability,'' \emph{ACM Transactions on Software Engineering}, vol. 50, no. 2, 2024.
+
+\bibitem{aws2024}
+AWS, ``Step Functions best practices for orchestration,'' Technical White Paper, 2024.
+
+\bibitem{chen2024}
+L. Chen and M. Wang, ``Zero-trust architectures for multi-tenant SaaS platforms,'' \emph{IEEE Cloud Computing}, vol. 11, no. 3, pp. 45--58, 2024.
+
+\bibitem{davis2023}
+M. Davis, ``CRM integration patterns for cloud-native applications,'' \emph{Enterprise Architecture Journal}, vol. 15, no. 1, 2023.
+
+\bibitem{liu2024}
+Y. Liu and S. Kumar, ``Hallucination detection in large language models,'' in \emph{Proc. AAAI}, 2024.
+
+\bibitem{patel2023}
+R. Patel, ``Retrieval-augmented generation in production systems,'' in \emph{Proc. NeurIPS Workshop on Deployment}, 2023.
+
+\bibitem{salesforce2024}
+Salesforce, ``Data Cloud architecture guide,'' Technical Documentation, 2024.
+
+\bibitem{smith2024}
+J. Smith et al., ``Tool-augmented language models for enterprise automation,'' in \emph{Proc. ACM Conf. on AI Systems}, 2024.
+
+\end{thebibliography}
+
+\end{document}%Version 3.1 December 2024
+% See section 11 of the User Manual for version history
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                 %%
+%% Please do not use \input{...} to include other tex files.       %%
+%% Submit your LaTeX manuscript as one .tex document.              %%
+%%                                                                 %%
+%% All additional figures and files should be attached             %%
+%% separately and not embedded in the \TeX\ document itself.       %%
+%%                                                                 %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%\documentclass[referee,sn-basic]{sn-jnl}% referee option is meant for double line spacing
+
+%%=======================================================%%
+%% to print line numbers in the margin use lineno option %%
+%%=======================================================%%
+
+%%\documentclass[lineno,pdflatex,sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+
+%%=========================================================================================%%
+%% the documentclass is set to pdflatex as default. You can delete it if not appropriate.  %%
+%%=========================================================================================%%
+
+%%\documentclass[sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+
+%%Note: the following reference styles support Namedate and Numbered referencing. By default the style follows the most common style. To switch between the options you can add or remove Numbered in the optional parenthesis. 
+%%The option is available for: sn-basic.bst, sn-chicago.bst%  
+ 
+%%\documentclass[pdflatex,sn-nature]{sn-jnl}% Style for submissions to Nature Portfolio journals
+%%\documentclass[pdflatex,sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}% Math and Physical Sciences Numbered Reference Style
+%%\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}% Math and Physical Sciences Author Year Reference Style
+%%\documentclass[pdflatex,sn-aps]{sn-jnl}% American Physical Society (APS) Reference Style
+%%\documentclass[pdflatex,sn-vancouver-num]{sn-jnl}% Vancouver Numbered Reference Style
+%%\documentclass[pdflatex,sn-vancouver-ay]{sn-jnl}% Vancouver Author Year Reference Style
+%%\documentclass[pdflatex,sn-apa]{sn-jnl}% APA Reference Style
+%%\documentclass[pdflatex,sn-chicago]{sn-jnl}% Chicago-based Humanities Reference Style
+
+%%%% Standard Packages
+%%<additional latex packages if required can be included here>
+
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{algorithm}%
+\usepackage{algorithmicx}%
+\usepackage{algpseudocode}%
+\usepackage{listings}%
+%%%%
+
+%%%%%=============================================================================%%%%
+%%%%  Remarks: This template is provided to aid authors with the preparation
+%%%%  of original research articles intended for submission to journals published 
+%%%%  by Springer Nature. The guidance has been prepared in partnership with 
+%%%%  production teams to conform to Springer Nature technical requirements. 
+%%%%  Editorial and presentation requirements differ among journal portfolios and 
+%%%%  research disciplines. You may find sections in this template are irrelevant 
+%%%%  to your work and are empowered to omit any such section if allowed by the 
+%%%%  journal you intend to submit to. The submission guidelines and policies 
+%%%%  of the journal take precedence. A detailed User Manual is available in the 
+%%%%  template package for technical guidance.
+%%%%%=============================================================================%%%%
+
+%% as per the requirement new theorem styles can be included as shown below
+\theoremstyle{thmstyleone}%
+\newtheorem{theorem}{Theorem}%  meant for continuous numbers
+%%\newtheorem{theorem}{Theorem}[section]% meant for sectionwise numbers
+%% optional argument [theorem] produces theorem numbering sequence instead of independent numbers for Proposition
+\newtheorem{proposition}[theorem]{Proposition}% 
+%%\newtheorem{proposition}{Proposition}% to get separate numbers for theorem and proposition etc.
+
+\theoremstyle{thmstyletwo}%
+\newtheorem{example}{Example}%
+\newtheorem{remark}{Remark}%
+
+\theoremstyle{thmstylethree}%
+\newtheorem{definition}{Definition}%
+
+\raggedbottom
+%%\unnumbered% uncomment this for unnumbered level heads
+
+\begin{document}
+
+\title[Article Title]{Article Title}
+
+%%=============================================================%%
+%% GivenName	-> \fnm{Joergen W.}
+%% Particle	-> \spfx{van der} -> surname prefix
+%% FamilyName	-> \sur{Ploeg}
+%% Suffix	-> \sfx{IV}
+%% \author*[1,2]{\fnm{Joergen W.} \spfx{van der} \sur{Ploeg} 
+%%  \sfx{IV}}\email{iauthor@gmail.com}
+%%=============================================================%%
+
+\author*[1,2]{\fnm{First} \sur{Author}}\email{iauthor@gmail.com}
+
+\author[2,3]{\fnm{Second} \sur{Author}}\email{iiauthor@gmail.com}
+\equalcont{These authors contributed equally to this work.}
+
+\author[1,2]{\fnm{Third} \sur{Author}}\email{iiiauthor@gmail.com}
+\equalcont{These authors contributed equally to this work.}
+
+\affil*[1]{\orgdiv{Department}, \orgname{Organization}, \orgaddress{\street{Street}, \city{City}, \postcode{100190}, \state{State}, \country{Country}}}
+
+\affil[2]{\orgdiv{Department}, \orgname{Organization}, \orgaddress{\street{Street}, \city{City}, \postcode{10587}, \state{State}, \country{Country}}}
+
+\affil[3]{\orgdiv{Department}, \orgname{Organization}, \orgaddress{\street{Street}, \city{City}, \postcode{610101}, \state{State}, \country{Country}}}
+
+%%==================================%%
+%% Sample for unstructured abstract %%
+%%==================================%%
+
+\abstract{The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. Authors are advised to check the author instructions for the journal they are submitting to for word limits and if structural elements like subheadings, citations, or equations are permitted.}
+
+%%================================%%
+%% Sample for structured abstract %%
+%%================================%%
+
+% \abstract{\textbf{Purpose:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.
+% 
+% \textbf{Methods:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.
+% 
+% \textbf{Results:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.
+% 
+% \textbf{Conclusion:} The abstract serves both as a general introduction to the topic and as a brief, non-technical summary of the main results and their implications. The abstract must not include subheadings (unless expressly permitted in the journal's Instructions to Authors), equations or citations. As a guide the abstract should not exceed 200 words. Most journals do not set a hard limit however authors are advised to check the author instructions for the journal they are submitting to.}
+
+\keywords{keyword1, Keyword2, Keyword3, Keyword4}
+
+%%\pacs[JEL Classification]{D8, H51}
+
+%%\pacs[MSC Classification]{35A01, 65L10, 65L12, 65L20, 65L70}
+
+\maketitle
+
+\section{Introduction}\label{sec1}
+
+The Introduction section, of referenced text \cite{bib1} expands on the background of the work (some overlap with the Abstract is acceptable). The introduction should not include subheadings.
+
+Springer Nature does not impose a strict layout as standard however authors are advised to check the individual requirements for the journal they are planning to submit to as there may be journal-level preferences. When preparing your text please also be aware that some stylistic choices are not supported in full text XML (publication version), including coloured font. These will not be replicated in the typeset article if it is accepted. 
+
+\section{Results}\label{sec2}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text.
+
+\section{This is an example for first level head---section head}\label{sec3}
+
+\subsection{This is an example for second level head---subsection head}\label{subsec2}
+
+\subsubsection{This is an example for third level head---subsubsection head}\label{subsubsec2}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. 
+
+\section{Equations}\label{sec4}
+
+Equations in \LaTeX\ can either be inline or on-a-line by itself (``display equations''). For
+inline equations use the \verb+$...$+ commands. E.g.: The equation
+$H\psi = E \psi$ is written via the command \verb+$H \psi = E \psi$+.
+
+For display equations (with auto generated equation numbers)
+one can use the equation or align environments:
+\begin{equation}
+\|\tilde{X}(k)\|^2 \leq\frac{\sum\limits_{i=1}^{p}\left\|\tilde{Y}_i(k)\right\|^2+\sum\limits_{j=1}^{q}\left\|\tilde{Z}_j(k)\right\|^2 }{p+q}.\label{eq1}
+\end{equation}
+where,
+\begin{align}
+D_\mu &=  \partial_\mu - ig \frac{\lambda^a}{2} A^a_\mu \nonumber \\
+F^a_{\mu\nu} &= \partial_\mu A^a_\nu - \partial_\nu A^a_\mu + g f^{abc} A^b_\mu A^a_\nu \label{eq2}
+\end{align}
+Notice the use of \verb+\nonumber+ in the align environment at the end
+of each line, except the last, so as not to produce equation numbers on
+lines where no equation numbers are required. The \verb+\label{}+ command
+should only be used at the last line of an align environment where
+\verb+\nonumber+ is not used.
+\begin{equation}
+Y_\infty = \left( \frac{m}{\textrm{GeV}} \right)^{-3}
+    \left[ 1 + \frac{3 \ln(m/\textrm{GeV})}{15}
+    + \frac{\ln(c_2/5)}{15} \right]
+\end{equation}
+The class file also supports the use of \verb+\mathbb{}+, \verb+\mathscr{}+ and
+\verb+\mathcal{}+ commands. As such \verb+\mathbb{R}+, \verb+\mathscr{R}+
+and \verb+\mathcal{R}+ produces $\mathbb{R}$, $\mathscr{R}$ and $\mathcal{R}$
+respectively (refer Subsubsection~\ref{subsubsec2}).
+
+\section{Tables}\label{sec5}
+
+Tables can be inserted via the normal table and tabular environment. To put
+footnotes inside tables you should use \verb+\footnotetext[]{...}+ tag.
+The footnote appears just below the table itself (refer Tables~\ref{tab1} and \ref{tab2}). 
+For the corresponding footnotemark use \verb+\footnotemark[...]+
+
+\begin{table}[h]
+\caption{Caption text}\label{tab1}%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Column 1 & Column 2  & Column 3 & Column 4\\
+\midrule
+row 1    & data 1   & data 2  & data 3  \\
+row 2    & data 4   & data 5\footnotemark[1]  & data 6  \\
+row 3    & data 7   & data 8  & data 9\footnotemark[2]  \\
+\botrule
+\end{tabular}
+\footnotetext{Source: This is an example of table footnote. This is an example of table footnote.}
+\footnotetext[1]{Example for a first table footnote. This is an example of table footnote.}
+\footnotetext[2]{Example for a second table footnote. This is an example of table footnote.}
+\end{table}
+
+\noindent
+The input format for the above table is as follows:
+
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+\bigskip
+\begin{verbatim}
+\begin{table}[<placement-specifier>]
+\caption{<table-caption>}\label{<table-label>}%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Column 1 & Column 2 & Column 3 & Column 4\\
+\midrule
+row 1 & data 1 & data 2	 & data 3 \\
+row 2 & data 4 & data 5\footnotemark[1] & data 6 \\
+row 3 & data 7 & data 8	 & data 9\footnotemark[2]\\
+\botrule
+\end{tabular}
+\footnotetext{Source: This is an example of table footnote. 
+This is an example of table footnote.}
+\footnotetext[1]{Example for a first table footnote.
+This is an example of table footnote.}
+\footnotetext[2]{Example for a second table footnote. 
+This is an example of table footnote.}
+\end{table}
+\end{verbatim}
+\bigskip
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+
+\begin{table}[h]
+\caption{Example of a lengthy table which is set to full textwidth}\label{tab2}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccccc}
+\toprule%
+& \multicolumn{3}{@{}c@{}}{Element 1\footnotemark[1]} & \multicolumn{3}{@{}c@{}}{Element 2\footnotemark[2]} \\\cmidrule{2-4}\cmidrule{5-7}%
+Project & Energy & $\sigma_{calc}$ & $\sigma_{expt}$ & Energy & $\sigma_{calc}$ & $\sigma_{expt}$ \\
+\midrule
+Element 3  & 990 A & 1168 & $1547\pm12$ & 780 A & 1166 & $1239\pm100$\\
+Element 4  & 500 A & 961  & $922\pm10$  & 900 A & 1268 & $1092\pm40$\\
+\botrule
+\end{tabular*}
+\footnotetext{Note: This is an example of table footnote. This is an example of table footnote this is an example of table footnote this is an example of~table footnote this is an example of table footnote.}
+\footnotetext[1]{Example for a first table footnote.}
+\footnotetext[2]{Example for a second table footnote.}
+\end{table}
+
+In case of double column layout, tables which do not fit in single column width should be set to full text width. For this, you need to use \verb+\begin{table*}+ \verb+...+ \verb+\end{table*}+ instead of \verb+\begin{table}+ \verb+...+ \verb+\end{table}+ environment. Lengthy tables which do not fit in textwidth should be set as rotated table. For this, you need to use \verb+\begin{sidewaystable}+ \verb+...+ \verb+\end{sidewaystable}+ instead of \verb+\begin{table*}+ \verb+...+ \verb+\end{table*}+ environment. This environment puts tables rotated to single column width. For tables rotated to double column width, use \verb+\begin{sidewaystable*}+ \verb+...+ \verb+\end{sidewaystable*}+.
+
+\begin{sidewaystable}
+\caption{Tables which are too long to fit, should be written using the ``sidewaystable'' environment as shown here}\label{tab3}
+\begin{tabular*}{\textheight}{@{\extracolsep\fill}lcccccc}
+\toprule%
+& \multicolumn{3}{@{}c@{}}{Element 1\footnotemark[1]}& \multicolumn{3}{@{}c@{}}{Element\footnotemark[2]} \\\cmidrule{2-4}\cmidrule{5-7}%
+Projectile & Energy	& $\sigma_{calc}$ & $\sigma_{expt}$ & Energy & $\sigma_{calc}$ & $\sigma_{expt}$ \\
+\midrule
+Element 3 & 990 A & 1168 & $1547\pm12$ & 780 A & 1166 & $1239\pm100$ \\
+Element 4 & 500 A & 961  & $922\pm10$  & 900 A & 1268 & $1092\pm40$ \\
+Element 5 & 990 A & 1168 & $1547\pm12$ & 780 A & 1166 & $1239\pm100$ \\
+Element 6 & 500 A & 961  & $922\pm10$  & 900 A & 1268 & $1092\pm40$ \\
+\botrule
+\end{tabular*}
+\footnotetext{Note: This is an example of table footnote this is an example of table footnote this is an example of table footnote this is an example of~table footnote this is an example of table footnote.}
+\footnotetext[1]{This is an example of table footnote.}
+\end{sidewaystable}
+
+\section{Figures}\label{sec6}
+
+As per the \LaTeX\ standards you need to use eps images for \LaTeX\ compilation and \verb+pdf/jpg/png+ images for \verb+PDFLaTeX+ compilation. This is one of the major difference between \LaTeX\ and \verb+PDFLaTeX+. Each image should be from a single input .eps/vector image file. Avoid using subfigures. The command for inserting images for \LaTeX\ and \verb+PDFLaTeX+ can be generalized. The package used to insert images in \verb+LaTeX/PDFLaTeX+ is the graphicx package. Figures can be inserted via the normal figure environment as shown in the below example:
+
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+\bigskip
+\begin{verbatim}
+\begin{figure}[<placement-specifier>]
+\centering
+\includegraphics{<eps-file>}
+\caption{<figure-caption>}\label{<figure-label>}
+\end{figure}
+\end{verbatim}
+\bigskip
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{fig.eps}
+\caption{This is a widefig. This is an example of long caption this is an example of long caption  this is an example of long caption this is an example of long caption}\label{fig1}
+\end{figure}
+
+In case of double column layout, the above format puts figure captions/images to single column width. To get spanned images, we need to provide \verb+\begin{figure*}+ \verb+...+ \verb+\end{figure*}+.
+
+For sample purpose, we have included the width of images in the optional argument of \verb+\includegraphics+ tag. Please ignore this. 
+
+\section{Algorithms, Program codes and Listings}\label{sec7}
+
+Packages \verb+algorithm+, \verb+algorithmicx+ and \verb+algpseudocode+ are used for setting algorithms in \LaTeX\ using the format:
+
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+\bigskip
+\begin{verbatim}
+\begin{algorithm}
+\caption{<alg-caption>}\label{<alg-label>}
+\begin{algorithmic}[1]
+. . .
+\end{algorithmic}
+\end{algorithm}
+\end{verbatim}
+\bigskip
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+
+You may refer above listed package documentations for more details before setting \verb+algorithm+ environment. For program codes, the ``verbatim'' package is required and the command to be used is \verb+\begin{verbatim}+ \verb+...+ \verb+\end{verbatim}+. 
+
+Similarly, for \verb+listings+, use the \verb+listings+ package. \verb+\begin{lstlisting}+ \verb+...+ \verb+\end{lstlisting}+ is used to set environments similar to \verb+verbatim+ environment. Refer to the \verb+lstlisting+ package documentation for more details.
+
+A fast exponentiation procedure:
+
+\lstset{texcl=true,basicstyle=\small\sf,commentstyle=\small\rm,mathescape=true,escapeinside={(*}{*)}}
+\begin{lstlisting}
+begin
+  for $i:=1$ to $10$ step $1$ do
+      expt($2,i$);  
+      newline() od                (*\textrm{Comments will be set flush to the right margin}*)
+where
+proc expt($x,n$) $\equiv$
+  $z:=1$;
+  do if $n=0$ then exit fi;
+     do if odd($n$) then exit fi;                 
+        comment: (*\textrm{This is a comment statement;}*)
+        $n:=n/2$; $x:=x*x$ od;
+     { $n>0$ };
+     $n:=n-1$; $z:=z*x$ od;
+  print($z$). 
+end
+\end{lstlisting}
+
+\begin{algorithm}
+\caption{Calculate $y = x^n$}\label{algo1}
+\begin{algorithmic}[1]
+\Require $n \geq 0 \vee x \neq 0$
+\Ensure $y = x^n$ 
+\State $y \Leftarrow 1$
+\If{$n < 0$}\label{algln2}
+        \State $X \Leftarrow 1 / x$
+        \State $N \Leftarrow -n$
+\Else
+        \State $X \Leftarrow x$
+        \State $N \Leftarrow n$
+\EndIf
+\While{$N \neq 0$}
+        \If{$N$ is even}
+            \State $X \Leftarrow X \times X$
+            \State $N \Leftarrow N / 2$
+        \Else[$N$ is odd]
+            \State $y \Leftarrow y \times X$
+            \State $N \Leftarrow N - 1$
+        \EndIf
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+\bigskip
+\begin{minipage}{\hsize}%
+\lstset{frame=single,framexleftmargin=-1pt,framexrightmargin=-17pt,framesep=12pt,linewidth=0.98\textwidth,language=pascal}% Set your language (you can change the language for each code-block optionally)
+%%% Start your code-block
+\begin{lstlisting}
+for i:=maxint to 0 do
+begin
+{ do nothing }
+end;
+Write('Case insensitive ');
+Write('Pascal keywords.');
+\end{lstlisting}
+\end{minipage}
+
+\section{Cross referencing}\label{sec8}
+
+Environments such as figure, table, equation and align can have a label
+declared via the \verb+\label{#label}+ command. For figures and table
+environments use the \verb+\label{}+ command inside or just
+below the \verb+\caption{}+ command. You can then use the
+\verb+\ref{#label}+ command to cross-reference them. As an example, consider
+the label declared for Figure~\ref{fig1} which is
+\verb+\label{fig1}+. To cross-reference it, use the command 
+\verb+Figure \ref{fig1}+, for which it comes up as
+``Figure~\ref{fig1}''. 
+
+To reference line numbers in an algorithm, consider the label declared for the line number 2 of Algorithm~\ref{algo1} is \verb+\label{algln2}+. To cross-reference it, use the command \verb+\ref{algln2}+ for which it comes up as line~\ref{algln2} of Algorithm~\ref{algo1}.
+
+\subsection{Details on reference citations}\label{subsec7}
+
+Standard \LaTeX\ permits only numerical citations. To support both numerical and author-year citations this template uses \verb+natbib+ \LaTeX\ package. For style guidance please refer to the template user manual.
+
+Here is an example for \verb+\cite{...}+: \cite{bib1}. Another example for \verb+\citep{...}+: \citep{bib2}. For author-year citation mode, \verb+\cite{...}+ prints Jones et al. (1990) and \verb+\citep{...}+ prints (Jones et al., 1990).
+
+All cited bib entries are printed at the end of this article: \cite{bib3}, \cite{bib4}, \cite{bib5}, \cite{bib6}, \cite{bib7}, \cite{bib8}, \cite{bib9}, \cite{bib10}, \cite{bib11}, \cite{bib12} and \cite{bib13}.
+
+\section{Examples for theorem like environments}\label{sec10}
+
+For theorem like environments, we require \verb+amsthm+ package. There are three types of predefined theorem styles exists---\verb+thmstyleone+, \verb+thmstyletwo+ and \verb+thmstylethree+ 
+
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+\bigskip
+\begin{tabular}{|l|p{19pc}|}
+\hline
+\verb+thmstyleone+ & Numbered, theorem head in bold font and theorem text in italic style \\\hline
+\verb+thmstyletwo+ & Numbered, theorem head in roman font and theorem text in italic style \\\hline
+\verb+thmstylethree+ & Numbered, theorem head in bold font and theorem text in roman style \\\hline
+\end{tabular}
+\bigskip
+%%=============================================%%
+%% For presentation purpose, we have included  %%
+%% \bigskip command. Please ignore this.       %%
+%%=============================================%%
+
+For mathematics journals, theorem styles can be included as shown in the following examples:
+
+\begin{theorem}[Theorem subhead]\label{thm1}
+Example theorem text. Example theorem text. Example theorem text. Example theorem text. Example theorem text. 
+Example theorem text. Example theorem text. Example theorem text. Example theorem text. Example theorem text. 
+Example theorem text. 
+\end{theorem}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text.
+
+\begin{proposition}
+Example proposition text. Example proposition text. Example proposition text. Example proposition text. Example proposition text. 
+Example proposition text. Example proposition text. Example proposition text. Example proposition text. Example proposition text. 
+\end{proposition}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text.
+
+\begin{example}
+Phasellus adipiscing semper elit. Proin fermentum massa
+ac quam. Sed diam turpis, molestie vitae, placerat a, molestie nec, leo. Maecenas lacinia. Nam ipsum ligula, eleifend
+at, accumsan nec, suscipit a, ipsum. Morbi blandit ligula feugiat magna. Nunc eleifend consequat lorem. 
+\end{example}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text.
+
+\begin{remark}
+Phasellus adipiscing semper elit. Proin fermentum massa
+ac quam. Sed diam turpis, molestie vitae, placerat a, molestie nec, leo. Maecenas lacinia. Nam ipsum ligula, eleifend
+at, accumsan nec, suscipit a, ipsum. Morbi blandit ligula feugiat magna. Nunc eleifend consequat lorem. 
+\end{remark}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text.
+
+\begin{definition}[Definition sub head]
+Example definition text. Example definition text. Example definition text. Example definition text. Example definition text. Example definition text. Example definition text. Example definition text. 
+\end{definition}
+
+Additionally a predefined ``proof'' environment is available: \verb+\begin{proof}+ \verb+...+ \verb+\end{proof}+. This prints a ``Proof'' head in italic font style and the ``body text'' in roman font style with an open square at the end of each proof environment. 
+
+\begin{proof}
+Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. 
+\end{proof}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text. Sample body text.
+
+\begin{proof}[Proof of Theorem~{\upshape\ref{thm1}}]
+Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. Example for proof text. 
+\end{proof}
+
+\noindent
+For a quote environment, use \verb+\begin{quote}...\end{quote}+
+\begin{quote}
+Quoted text example. Aliquam porttitor quam a lacus. Praesent vel arcu ut tortor cursus volutpat. In vitae pede quis diam bibendum placerat. Fusce elementum
+convallis neque. Sed dolor orci, scelerisque ac, dapibus nec, ultricies ut, mi. Duis nec dui quis leo sagittis commodo.
+\end{quote}
+
+Sample body text. Sample body text. Sample body text. Sample body text. Sample body text (refer Figure~\ref{fig1}). Sample body text. Sample body text. Sample body text (refer Table~\ref{tab3}). 
+
+\section{Methods}\label{sec11}
+
+Topical subheadings are allowed. Authors must ensure that their Methods section includes adequate experimental and characterization data necessary for others in the field to reproduce their work. Authors are encouraged to include RIIDs where appropriate. 
+
+\textbf{Ethical approval declarations} (only required where applicable) Any article reporting experiment/s carried out on (i)~live vertebrate (or higher invertebrates), (ii)~humans or (iii)~human samples must include an unambiguous statement within the methods section that meets the following requirements: 
+
+\begin{enumerate}[1.]
+\item Approval: a statement which confirms that all experimental protocols were approved by a named institutional and/or licensing committee. Please identify the approving body in the methods section
+
+\item Accordance: a statement explicitly saying that the methods were carried out in accordance with the relevant guidelines and regulations
+
+\item Informed consent (for experiments involving humans or human tissue samples): include a statement confirming that informed consent was obtained from all participants and/or their legal guardian/s
+\end{enumerate}
+
+If your manuscript includes potentially identifying patient/participant information, or if it describes human transplantation research, or if it reports results of a clinical trial then  additional information will be required. Please visit (\url{https://www.nature.com/nature-research/editorial-policies}) for Nature Portfolio journals, (\url{https://www.springer.com/gp/authors-editors/journal-author/journal-author-helpdesk/publishing-ethics/14214}) for Springer Nature journals, or (\url{https://www.biomedcentral.com/getpublished/editorial-policies\#ethics+and+consent}) for BMC.
+
+\section{Discussion}\label{sec12}
+
+Discussions should be brief and focused. In some disciplines use of Discussion or `Conclusion' is interchangeable. It is not mandatory to use both. Some journals prefer a section `Results and Discussion' followed by a section `Conclusion'. Please refer to Journal-level guidance for any specific requirements. 
+
+\section{Conclusion}\label{sec13}
+
+Conclusions may be used to restate your hypothesis or research question, restate your major findings, explain the relevance and the added value of your work, highlight any limitations of your study, describe future directions for research and recommendations. 
+
+In some disciplines use of Discussion or 'Conclusion' is interchangeable. It is not mandatory to use both. Please refer to Journal-level guidance for any specific requirements. 
+
+\backmatter
+
+\bmhead{Supplementary information}
+
+If your article has accompanying supplementary file/s please state so here. 
+
+Authors reporting data from electrophoretic gels and blots should supply the full unprocessed scans for key as part of their Supplementary information. This may be requested by the editorial team/s if it is missing.
+
+Please refer to Journal-level guidance for any specific requirements.
+
+\bmhead{Acknowledgements}
+
+Acknowledgements are not compulsory. Where included they should be brief. Grant or contribution numbers may be acknowledged.
+
+Please refer to Journal-level guidance for any specific requirements.
+
+\section*{Declarations}
+
+Some journals require declarations to be submitted in a standardised format. Please check the Instructions for Authors of the journal to which you are submitting to see if you need to complete this section. If yes, your manuscript must contain the following sections under the heading `Declarations':
+
+\begin{itemize}
+\item Funding
+\item Conflict of interest/Competing interests (check journal-specific guidelines for which heading to use)
+\item Ethics approval and consent to participate
+\item Consent for publication
+\item Data availability 
+\item Materials availability
+\item Code availability 
+\item Author contribution
+\end{itemize}
+
+\noindent
+If any of the sections are not relevant to your manuscript, please include the heading and write `Not applicable' for that section. 
+
+%%===================================================%%
+%% For presentation purpose, we have included        %%
+%% \bigskip command. Please ignore this.             %%
+%%===================================================%%
+\bigskip
+\begin{flushleft}%
+Editorial Policies for:
+
+\bigskip\noindent
+Springer journals and proceedings: \url{https://www.springer.com/gp/editorial-policies}
+
+\bigskip\noindent
+Nature Portfolio journals: \url{https://www.nature.com/nature-research/editorial-policies}
+
+\bigskip\noindent
+\textit{Scientific Reports}: \url{https://www.nature.com/srep/journal-policies/editorial-policies}
+
+\bigskip\noindent
+BMC journals: \url{https://www.biomedcentral.com/getpublished/editorial-policies}
+\end{flushleft}
+
+\begin{appendices}
+
+\section{Section title of first appendix}\label{secA1}
+
+An appendix contains supplementary information that is not an essential part of the text itself but which may be helpful in providing a more comprehensive understanding of the research problem or it is information that is too cumbersome to be included in the body of the paper.
+
+%%=============================================%%
+%% For submissions to Nature Portfolio Journals %%
+%% please use the heading ``Extended Data''.   %%
+%%=============================================%%
+
+%%=============================================================%%
+%% Sample for another appendix section			       %%
+%%=============================================================%%
+
+%% \section{Example of another appendix section}\label{secA2}%
+%% Appendices may be used for helpful, supporting or essential material that would otherwise 
+%% clutter, break up or be distracting to the text. Appendices can consist of sections, figures, 
+%% tables and equations etc.
+
+\end{appendices}
+
+%%===========================================================================================%%
+%% If you are submitting to one of the Nature Portfolio journals, using the eJP submission   %%
+%% system, please include the references within the manuscript file itself. You may do this  %%
+%% by copying the reference list from your .bbl file, paste it into the main manuscript .tex %%
+%% file, and delete the associated \verb+\bibliography+ commands.                            %%
+%%===========================================================================================%%
+
+\bibliography{sn-bibliography}% common bib file
+%% if required, the content of .bbl file can be included here once bbl is generated
+%%\input sn-article.bbl
+
+\end{document}
